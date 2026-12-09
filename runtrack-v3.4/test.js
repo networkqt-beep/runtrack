@@ -1,0 +1,17 @@
+const C=require('./core.js');let ok=0;const t=(n,c)=>{if(!c){console.log('FAIL',n);process.exitCode=1}else ok++};
+const a={lat:52.5,lng:13.4,t:0,acc:5};
+t('1km Nord',Math.abs(C.haversine(a,{lat:52.5+1/111.195,lng:13.4})-1000)<2);
+t('ungenau',C.evaluate(a,{...a,t:1000,acc:40}).v==='inaccurate');
+t('doppelt',C.evaluate(a,{...a,t:0}).v==='duplicate');
+t('sprung',C.evaluate(a,{lat:52.51,lng:13.4,t:1000,acc:5}).v==='jump');
+t('rauschen',C.evaluate(a,{lat:52.50001,lng:13.4,t:5000,acc:5}).v==='jitter');
+t('ok',C.evaluate(a,{lat:52.5+0.00005,lng:13.4,t:2000,acc:5}).v==='accept');
+let s={paused:false,slow:null,fast:null};for(let x=0;x<=9;x++)s=C.stepAuto(s,0.2,x*1000);t('autopause',s.paused);
+for(let x=10;x<=13;x++)s=C.stepAuto(s,2,x*1000);t('autoresume',!s.paused);
+const line=Array.from({length:100},(_,i)=>({lat:52.5+i*1e-5,lng:13.4,t:i*1000}));t('simplify',C.simplify(line).length===2);
+const d=new Date();const runs=[0,1,2].map(i=>({startedAt:+d-i*6048e5,distanceM:5200}));
+t('streak',C.streak(runs).current===3);t('badge5k',C.badges(runs,10000).find(b=>b.id==='r5').earned);
+const ramp=Array.from({length:60},(_,i)=>({lat:52.5,lng:13.4,t:i*1000,alt:100+i*0.5}));t('hoehe',Math.abs(C.elevation(ramp,2000).gain-29)<=4&&C.elevation(ramp,2000).loss===0&&C.elevation(ramp,500)===null);
+t('simplify-hoehe',C.simplify(Array.from({length:50},(_,i)=>({lat:52.5+i*1e-5,lng:13.4,t:i*1e3,alt:i<25?100:100+(i-25)*2}))).length>2);
+t('aktiveWochen',C.activeWeeks(runs,12)===3);
+console.log(ok,'Tests ok');
